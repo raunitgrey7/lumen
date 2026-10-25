@@ -199,8 +199,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="lumen", version=_version(), lifespan=lifespan)
     app.state.settings = settings
-    app.middleware("http")(_metrics_middleware)
     app.middleware("http")(request_logging_middleware)
+    app.middleware("http")(_metrics_middleware)
     register_inspection_routes(app)
     register_info_routes(app)
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -243,8 +243,3 @@ async def _metrics_middleware(request: Request, call_next: Callable[[Request], A
             services.metrics.http_requests.inc(method=request.method, path=template, status=str(response.status_code))
             services.metrics.http_duration.observe(time.perf_counter() - start, method=request.method, path=template)
     return response
-
-
-def build_app() -> FastAPI:
-    """Factory for ``uvicorn --factory``."""
-    return create_app()

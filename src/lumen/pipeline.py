@@ -22,6 +22,7 @@ import torch
 from lumen import SURFACES
 from lumen.data.dataset import DatasetConfig, Split, load_split
 from lumen.data.types import IMAGE_SIZE, ByteImage, FloatArray
+from lumen.inspection import BUNDLE_FORMAT
 from lumen.models.backbone import RANDOM_INIT, ResNetFeatures, resolve_weights, sha256_file
 from lumen.models.calibration import Calibration, save_calibrations
 from lumen.models.classical import ClassicalDetector
@@ -34,7 +35,6 @@ from lumen.models.torch_maps import run_batched
 DATA_DIR = Path("data")
 ARTIFACT_DIR = Path("artifacts/models")
 DETECTORS = ("classical", "patchcore", "cnn")
-BUNDLE_FORMAT = 1
 
 
 @dataclass(frozen=True)

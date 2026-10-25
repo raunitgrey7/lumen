@@ -28,6 +28,7 @@ from lumen.models.router import SurfaceRouter
 from lumen.models.runtime import OnnxDetector
 
 MIN_REGION_PIXELS = 16
+BUNDLE_FORMAT = 2  # 2: router on mean chromaticity; format 1 routed on texture statistics
 EIGHT_CONNECTED = np.ones((3, 3), dtype=int)
 
 
@@ -54,6 +55,10 @@ class ModelBundle:
         if not manifest_path.exists():
             raise BundleError(f"no model bundle at {root}; run `lumen train` or `make bench`")
         manifest = json.loads(manifest_path.read_text())
+        if manifest.get("format") != BUNDLE_FORMAT:
+            raise BundleError(
+                f"bundle format {manifest.get('format')} at {root}, this version reads {BUNDLE_FORMAT}; run `lumen train`"
+            )
         if verify:
             for name, expected in manifest["sha256"].items():
                 path = root / name

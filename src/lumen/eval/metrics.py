@@ -126,14 +126,6 @@ def iou(prediction: np.ndarray, truth: np.ndarray) -> float:
     return float(np.logical_and(prediction, truth).sum() / union)
 
 
-def mean_iou(maps: np.ndarray, masks: np.ndarray, threshold: float) -> float:
-    """Mean per-image IoU of ``map > threshold`` against the masks of defective images."""
-    values = [iou(m > threshold, t) for m, t in zip(maps, masks, strict=True) if t.any()]
-    if not values:
-        raise ValueError("mean IoU needs at least one defective image")
-    return float(np.mean(values))
-
-
 def bootstrap_ci(
     metric: Callable[[np.ndarray, np.ndarray], float],
     scores: np.ndarray,

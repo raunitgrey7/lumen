@@ -8,7 +8,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from scipy import ndimage
 
-from lumen.eval.metrics import aupro, auroc, bootstrap_ci, iou, mean_iou, pro_curve, recall_at_fpr, threshold_at_fpr
+from lumen.eval.metrics import aupro, auroc, bootstrap_ci, iou, pro_curve, recall_at_fpr, threshold_at_fpr
 
 scores_strategy = st.lists(st.integers(0, 6), min_size=2, max_size=40)
 
@@ -129,11 +129,7 @@ def test_iou_cases():
     a[:5] = True
     b[:, :5] = True
     assert iou(a, b) == pytest.approx(25 / 75)
-    maps = np.stack([a.astype(float), np.zeros((10, 10))])
-    truth = np.stack([a, np.zeros((10, 10), bool)])
-    assert mean_iou(maps, truth, 0.5) == 1.0
-    with pytest.raises(ValueError):
-        mean_iou(maps[1:], truth[1:], 0.5)
+    assert iou(a, a) == 1.0 and iou(a, ~a) == 0.0
 
 
 def test_bootstrap_interval_contains_the_estimate_and_is_reproducible(rng):

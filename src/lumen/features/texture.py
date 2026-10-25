@@ -104,8 +104,3 @@ def patch_features(image: ByteImage) -> FloatArray:
     mean_luma = pooled[..., :3] @ LUMA
     pooled[..., 3] = np.sqrt(np.maximum(pooled[..., 3] - mean_luma**2, 0.0))
     return pooled
-
-
-def patch_centres(grid: int = 15) -> np.ndarray:
-    """Pixel coordinate of each patch centre along one axis."""
-    return (np.arange(grid) * STRIDE + PATCH / 2).astype(np.float32)

@@ -162,3 +162,18 @@ def test_serving_path_never_imports_torch():
 
     code = "import sys, lumen.cli, lumen.api.app, lumen.inspection; sys.exit(int('torch' in sys.modules))"
     assert subprocess.run([sys.executable, "-c", code], check=False).returncode == 0
+
+
+def test_unexpected_errors_become_json_with_the_request_id(client: TestClient, monkeypatch: pytest.MonkeyPatch):
+    def explode(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr("lumen.api.service.Services.inspect", explode)
+    no_raise = TestClient(client.app, raise_server_exceptions=False)
+    response = no_raise.post(
+        "/v1/inspect", files={"file": ("p.png", _sample(client), "image/png")}, headers={"X-Request-ID": "trace-7"}
+    )
+    assert response.status_code == 500 and response.headers["x-request-id"] == "trace-7"
+    assert response.json() == {"detail": "internal error", "request_id": "trace-7"}
+    assert "boom" not in response.text
+    assert 'path="/v1/inspect",status="500"' in client.get("/metrics").text

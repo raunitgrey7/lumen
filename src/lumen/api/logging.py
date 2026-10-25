@@ -20,7 +20,7 @@ from contextvars import ContextVar
 from typing import Any
 
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import JSONResponse, Response
 
 request_id_var: ContextVar[str] = ContextVar("request_id", default="-")
 SAFE_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
@@ -57,13 +57,21 @@ def configure_logging(level: str = "INFO") -> None:
 
 
 async def request_logging_middleware(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
-    """Assign the request id, time the request and log one line for it."""
+    """Assign the request id, time the request and log one line for it.
+
+    An unexpected exception becomes a JSON 500 carrying the request id; the
+    traceback goes to the log with the same id and never to the client.
+    """
     supplied = request.headers.get("x-request-id", "")
     request_id = supplied if SAFE_ID.match(supplied) else uuid.uuid4().hex
     token = request_id_var.set(request_id)
     start = time.perf_counter()
     try:
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception:
+            logging.getLogger("lumen.http").exception("unhandled error")
+            response = JSONResponse(status_code=500, content={"detail": "internal error", "request_id": request_id})
         response.headers["X-Request-ID"] = request_id
         logging.getLogger("lumen.http").info(
             "request",

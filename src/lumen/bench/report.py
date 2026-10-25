@@ -160,6 +160,16 @@ def ablation_table(results: dict[str, Any]) -> list[str]:
     return table(["Variant", "Image AUROC", "Pixel AUPRO", "Recall at 1% FPR"], rows)
 
 
+def border_table(results: dict[str, Any]) -> list[str]:
+    rows = [
+        [name, fmt(m["nominal_max_at_border"]["raw"]), fmt(m["nominal_max_at_border"]["calibrated"])]
+        for name, m in results["models"].items()
+    ]
+    margin = next(iter(results["models"].values()))["nominal_max_at_border"]["margin_px"]
+    header = ["Detector", f"Raw maps: share within {margin} px of the border", "Calibrated maps"]
+    return table(header, rows)
+
+
 def summary(results: dict[str, Any]) -> str:
     """The block embedded in the README."""
     lines = ["**Detection and localisation** (test split)", "", *main_table(results), ""]
@@ -192,6 +202,7 @@ def full_report(results: dict[str, Any]) -> str:
         "",
         *ablation_table(results),
     ]
+    tail += ["", "**Where the maximum of a nominal test image falls**", "", *border_table(results)]
     return "\n".join(head) + "\n" + summary(results) + "\n".join(tail) + "\n"
 
 

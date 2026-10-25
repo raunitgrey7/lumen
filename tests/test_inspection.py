@@ -73,3 +73,15 @@ def test_find_regions_orders_by_peak_and_drops_specks():
     regions = find_regions(z, 1.0)
     assert [(r.y0, r.x0, r.y1, r.x1) for r in regions] == [(30, 30, 40, 42), (5, 5, 15, 15)]
     assert regions[0].area == 120 and regions[0].peak == 9.0
+
+
+def test_bundle_of_another_format_is_refused(bundle_dir: Path, tmp_path: Path):
+    import json
+
+    copy = tmp_path / "old"
+    shutil.copytree(bundle_dir, copy)
+    manifest = json.loads((copy / "manifest.json").read_text())
+    manifest["format"] = 1
+    (copy / "manifest.json").write_text(json.dumps(manifest))
+    with pytest.raises(BundleError, match="format 1"):
+        ModelBundle.load(copy)

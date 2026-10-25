@@ -21,13 +21,14 @@ import numpy as np
 from lumen import DEFECTS, SURFACES
 from lumen.data.dataset import Split
 from lumen.data.types import FloatArray
-from lumen.eval.metrics import aupro, auroc, bootstrap_ci, iou, threshold_at_fpr
-from lumen.models.calibration import Calibration, image_scores
+from lumen.eval.metrics import aupro, auroc, bootstrap_ci, iou, recall_at_fpr, threshold_at_fpr
+from lumen.models.calibration import Calibration, border_distance, image_scores
 
 FPR_TARGET = 0.01
 N_BOOT = 1000
 SEVERITY_BINS = ((0.0, 1 / 3), (1 / 3, 2 / 3), (2 / 3, 1.0001))
 ORACLE_LEVELS = np.linspace(0.90, 0.9995, 40)
+BORDER_MARGIN = 24
 
 RawMaps = Callable[[np.ndarray, str], FloatArray]
 
@@ -65,6 +66,14 @@ def _auroc_by_defect(scores: np.ndarray, labels: np.ndarray, defects: np.ndarray
     return out
 
 
+def border_max_fraction(maps: FloatArray, labels: np.ndarray, margin: int = BORDER_MARGIN) -> float:
+    """Share of nominal images whose map maximum lies within ``margin`` px of the image border."""
+    nominal = maps[labels == 0]
+    flat = nominal.reshape(len(nominal), -1).argmax(axis=1)
+    distance = border_distance(maps.shape[-1]).ravel()[flat]
+    return float(np.mean(distance < margin))
+
+
 def evaluate_surface(raw: FloatArray, split: Split, calibration: Calibration, seed: int) -> SurfaceResult:
     """Metrics for the images of one surface, given their raw maps and that surface's calibration."""
     z = calibration.border.apply(raw)
@@ -78,10 +87,12 @@ def evaluate_surface(raw: FloatArray, split: Split, calibration: Calibration, se
         "image_auroc_ci95": bootstrap_ci(auroc, scores, labels, N_BOOT, seed),
         "image_auroc_raw": auroc(image_scores(raw), labels),
         "image_auroc_by_defect": _auroc_by_defect(scores, labels, split.defects),
-        "recall_at_1pct_fpr": float(np.mean(scores[labels == 1] > threshold)),
+        "recall_at_1pct_fpr": recall_at_fpr(scores, labels, FPR_TARGET),
         "pixel_aupro": aupro(z, split.masks),
         "pixel_aupro_raw": aupro(raw, split.masks),
         "iou_oracle": oracle_iou(z, split.masks),
+        "border_max_fraction_raw": border_max_fraction(raw, labels),
+        "border_max_fraction": border_max_fraction(z, labels),
     }
     return SurfaceResult(
         str(split.surfaces[0]) if len(split) else "",
@@ -147,6 +158,11 @@ def pool(results: list[SurfaceResult], seed: int) -> dict[str, Any]:
             "ci95": bootstrap_mean_auroc(results, seed),
             "raw_mean": _mean_metric(results, "image_auroc_raw"),
             "per_defect": _mean_by_defect(results),
+        },
+        "nominal_max_at_border": {
+            "raw": _mean_metric(results, "border_max_fraction_raw"),
+            "calibrated": _mean_metric(results, "border_max_fraction"),
+            "margin_px": BORDER_MARGIN,
         },
         "recall_at_1pct_fpr": {
             "overall": _rate(cat["detected"][pos]),
