@@ -22,11 +22,11 @@ TRAINED_ON = {"classical": "nominal only", "patchcore": "nominal only", "cnn": "
 BEGIN, END = "<!-- RESULTS:BEGIN -->", "<!-- RESULTS:END -->"
 
 
-def _f(value: float | None, digits: int = 3) -> str:
+def fmt(value: float | None, digits: int = 3) -> str:
     return "n/a" if value is None else f"{value:.{digits}f}"
 
 
-def _table(header: list[str], rows: list[list[str]], numeric_from: int = 1) -> list[str]:
+def table(header: list[str], rows: list[list[str]], numeric_from: int = 1) -> list[str]:
     align = ["---" if i < numeric_from else "---:" for i in range(len(header))]
     return ["| " + " | ".join(header) + " |", "| " + " | ".join(align) + " |"] + [
         "| " + " | ".join(r) + " |" for r in rows
@@ -41,12 +41,12 @@ def main_table(results: dict[str, Any]) -> list[str]:
             [
                 LABELS[name],
                 TRAINED_ON[name],
-                f"{_f(m['image_auroc']['mean'])} [{_f(lo)}, {_f(hi)}]",
-                _f(m["recall_at_1pct_fpr"]["overall"]),
-                _f(m["pixel_aupro"]["mean"]),
-                _f(m["iou"]["mean"]),
-                _f(m["deployed"]["fpr"]),
-                _f(m["deployed"]["recall"]),
+                f"{fmt(m['image_auroc']['mean'])} [{fmt(lo)}, {fmt(hi)}]",
+                fmt(m["recall_at_1pct_fpr"]["overall"]),
+                fmt(m["pixel_aupro"]["mean"]),
+                fmt(m["iou"]["mean"]),
+                fmt(m["deployed"]["fpr"]),
+                fmt(m["deployed"]["recall"]),
             ]
         )
     header = [
@@ -59,25 +59,25 @@ def main_table(results: dict[str, Any]) -> list[str]:
         "Deployed FPR",
         "Deployed recall",
     ]
-    return _table(header, rows, numeric_from=2)
+    return table(header, rows, numeric_from=2)
 
 
 def per_defect_table(results: dict[str, Any]) -> list[str]:
     names = list(results["models"])
     rows = []
     for defect in DEFECTS:
-        cells = [_f(results["models"][n]["recall_at_1pct_fpr"]["per_defect"][defect]) for n in names]
-        cells += [_f(results["models"][n]["image_auroc"]["per_defect"][defect]) for n in names]
+        cells = [fmt(results["models"][n]["recall_at_1pct_fpr"]["per_defect"][defect]) for n in names]
+        cells += [fmt(results["models"][n]["image_auroc"]["per_defect"][defect]) for n in names]
         rows.append([defect.replace("_", " "), *cells])
     header = ["Defect", *(f"{n} recall" for n in names), *(f"{n} AUROC" for n in names)]
-    return _table(header, rows)
+    return table(header, rows)
 
 
 def holdout_table(results: dict[str, Any]) -> list[str]:
     held = results["holdout"]
     defect = held["defect"]
     rows = [
-        [label, saw, _f(m["recall"]), _f(m["auroc"]), _f(m["mean_auroc"])]
+        [label, saw, fmt(m["recall"]), fmt(m["auroc"]), fmt(m["mean_auroc"])]
         for label, saw, m in (
             ("cnn trained on all defects", "yes", held["models"]["cnn_full"]),
             (f"cnn trained without {defect}", "no", held["models"]["cnn_holdout"]),
@@ -92,23 +92,23 @@ def holdout_table(results: dict[str, Any]) -> list[str]:
         f"{defect} AUROC",
         "Mean AUROC, all defects",
     ]
-    return _table(header, rows, numeric_from=2)
+    return table(header, rows, numeric_from=2)
 
 
 def robustness_table(results: dict[str, Any]) -> list[str]:
     names = list(results["models"])
     rows = []
     for shift, row in results["robustness"].items():
-        cells = [_f(row[n]["image_auroc_mean"]) for n in names] + [_f(row[n]["deployed_fpr"]) for n in names]
-        rows.append([shift, *cells, _f(row["router"]["accuracy"])])
+        cells = [fmt(row[n]["image_auroc_mean"]) for n in names] + [fmt(row[n]["deployed_fpr"]) for n in names]
+        rows.append([shift, *cells, fmt(row["router"]["accuracy"])])
     header = ["Shift", *(f"{n} AUROC" for n in names), *(f"{n} FPR" for n in names), "Router accuracy"]
-    return _table(header, rows)
+    return table(header, rows)
 
 
 def latency_table(results: dict[str, Any]) -> list[str]:
     lat = results["latency"]
-    rows = [[path, _f(v["p50_ms"], 2), _f(v["p95_ms"], 2)] for path, v in lat.items() if isinstance(v, dict)]
-    return _table(["Path (batch of one)", "p50 (ms)", "p95 (ms)"], rows)
+    rows = [[path, fmt(v["p50_ms"], 2), fmt(v["p95_ms"], 2)] for path, v in lat.items() if isinstance(v, dict)]
+    return table(["Path (batch of one)", "p50 (ms)", "p95 (ms)"], rows)
 
 
 def parity_table(results: dict[str, Any]) -> list[str]:
@@ -118,7 +118,7 @@ def parity_table(results: dict[str, Any]) -> list[str]:
             f"{p['max_abs_score_diff']:.2e}",
             f"{p['max_abs_map_diff']:.2e}",
             f"{p['max_abs_calibrated_score_diff']:.2e}",
-            _f(p["verdict_agreement"], 4),
+            fmt(p["verdict_agreement"], 4),
             f"{p['max_auroc_delta']:.2e}",
         ]
         for name, p in results["onnx"].items()
@@ -131,19 +131,19 @@ def parity_table(results: dict[str, Any]) -> list[str]:
         "Verdict agreement",
         "Max AUROC delta",
     ]
-    return _table(header, rows)
+    return table(header, rows)
 
 
 def ablation_table(results: dict[str, Any]) -> list[str]:
     rows = [
-        [label, _f(v["image_auroc_mean"]), _f(v["pixel_aupro_mean"]), _f(v["recall_at_1pct_fpr"])]
+        [label, fmt(v["image_auroc_mean"]), fmt(v["pixel_aupro_mean"]), fmt(v["recall_at_1pct_fpr"])]
         for label, v in results["ablations"]["patchcore"].items()
     ]
     rows += [
         [
             f"{name} without border calibration (full test)",
-            _f(m["image_auroc"]["raw_mean"]),
-            _f(m["pixel_aupro"]["raw_mean"]),
+            fmt(m["image_auroc"]["raw_mean"]),
+            fmt(m["pixel_aupro"]["raw_mean"]),
             "n/a",
         ]
         for name, m in results["models"].items()
@@ -151,13 +151,13 @@ def ablation_table(results: dict[str, Any]) -> list[str]:
     rows += [
         [
             f"{name} with border calibration (full test)",
-            _f(m["image_auroc"]["mean"]),
-            _f(m["pixel_aupro"]["mean"]),
-            _f(m["recall_at_1pct_fpr"]["overall"]),
+            fmt(m["image_auroc"]["mean"]),
+            fmt(m["pixel_aupro"]["mean"]),
+            fmt(m["recall_at_1pct_fpr"]["overall"]),
         ]
         for name, m in results["models"].items()
     ]
-    return _table(["Variant", "Image AUROC", "Pixel AUPRO", "Recall at 1% FPR"], rows)
+    return table(["Variant", "Image AUROC", "Pixel AUPRO", "Recall at 1% FPR"], rows)
 
 
 def summary(results: dict[str, Any]) -> str:

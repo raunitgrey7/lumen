@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -90,10 +91,11 @@ def robustness(
     return out
 
 
-def holdout(splits: Splits, config: PipelineConfig, defect: str, seed: int) -> tuple[dict[str, Any], float]:
-    """Evaluate a CNN trained without ``defect``; returns its metrics and the training time."""
-    supervised = splits.sup.subset(np.flatnonzero(splits.sup.defects != defect))
-    net, history = train_cnn(supervised, config.cnn)
+def train_and_evaluate_cnn(
+    splits: Splits, config: PipelineConfig, supervised: Split, seed: int
+) -> tuple[dict[str, Any], float]:
+    """Train the CNN on ``supervised`` with training seed ``seed``, calibrate on nominal images, evaluate on test."""
+    net, history = train_cnn(supervised, replace(config.cnn, seed=seed))
     torch.set_num_threads(config.threads)
     scorer = CNNScorer(net, IMAGE_SIZE).eval()
 
@@ -102,7 +104,13 @@ def holdout(splits: Splits, config: PipelineConfig, defect: str, seed: int) -> t
         return run_batched(scorer, images, 16)[1]
 
     calibrations = {f"cnn/{s}": Calibration.fit(raw(images_of(splits.val, s), s)) for s in SURFACES}
-    return evaluate_detector(raw, splits.test, calibrations, "cnn", seed), history.seconds
+    return evaluate_detector(raw, splits.test, calibrations, "cnn", config.data.seed), history.seconds
+
+
+def holdout(splits: Splits, config: PipelineConfig, defect: str) -> tuple[dict[str, Any], float]:
+    """Evaluate a CNN trained without ``defect``; returns its metrics and the training time."""
+    supervised = splits.sup.subset(np.flatnonzero(splits.sup.defects != defect))
+    return train_and_evaluate_cnn(splits, config, supervised, config.cnn.seed)
 
 
 def patchcore_variant(

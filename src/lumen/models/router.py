@@ -1,14 +1,21 @@
 """Surface router: which product is this image, and is it any of them?
 
-An upload without a surface label is routed by a nearest-centroid
-classifier on global texture statistics (the mean and spread of the patch
-descriptors over the image), standardised with nominal training data. The
-four materials differ in colour and micro-structure far more than any
-defect changes them, so a centroid per surface is enough, and it costs one
-classical feature pass. The router also flags images that are farther from
-every centroid than any nominal validation image was from its own (with a
-25 percent margin), so a photo of something else is reported as such
-instead of being scored against the closest product.
+An upload without a surface label is routed by a nearest-centroid classifier
+on the chromaticity of the image's mean colour, ``(R, G, B) / (R + G + B)``.
+The four materials differ in colour far more than any defect changes them,
+and this feature is invariant to exposure gain and, because blurring
+preserves the mean, to defocus. The first version used the mean and spread
+of the texture descriptors instead; it routed every unshifted test image
+correctly but only 48.6 percent of images blurred with sigma 1 px, so a
+slightly soft camera would have sent parts to the wrong model. Mean
+chromaticity routes 100 percent under every benchmark shift on both the
+development and the evaluation seed.
+
+The router also flags images farther from every centroid than any nominal
+validation image was from its own (with a 25 percent margin). That check is
+deliberately weak: it rejects a red or yellow object, but a grey one looks
+like brushed metal and is passed to the metal detector, which then scores
+it against metal.
 """
 
 from __future__ import annotations
@@ -19,15 +26,14 @@ from pathlib import Path
 import numpy as np
 
 from lumen.data.types import ByteImage
-from lumen.features.texture import N_FEATURES, patch_features
 
 OOD_MARGIN = 1.25
 
 
 def global_features(image: ByteImage) -> np.ndarray:
-    """Mean and standard deviation of every patch descriptor over the image (72 values)."""
-    feats = patch_features(image).reshape(-1, N_FEATURES)
-    return np.concatenate([feats.mean(axis=0), feats.std(axis=0)]).astype(np.float32)
+    """Chromaticity of the mean colour; the offset of one code value keeps black images defined."""
+    mean = image.reshape(-1, 3).astype(np.float64).mean(axis=0) + 1.0
+    return (mean / mean.sum()).astype(np.float32)
 
 
 @dataclass(frozen=True)

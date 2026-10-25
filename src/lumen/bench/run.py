@@ -149,7 +149,7 @@ def _experiments(options: BenchOptions, config: PipelineConfig, state: dict[str,
     robust = experiments.robustness(detectors, calibrations, subset, router)
     timer["robustness_s"] = time.perf_counter() - start
     progress(f"robustness on {len(subset)} images x {len(robust)} conditions: {timer['robustness_s']:.1f} s")
-    held, held_seconds = experiments.holdout(splits, config, options.holdout, options.seed)
+    held, held_seconds = experiments.holdout(splits, config, options.holdout)
     timer["holdout_s"] = time.perf_counter() - start - timer["robustness_s"]
     progress(f"held-out {options.holdout} CNN: {timer['holdout_s']:.1f} s")
     default_on_subset = evaluate_detector(

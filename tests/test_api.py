@@ -154,3 +154,11 @@ def test_json_log_lines_carry_the_request_id():
     finally:
         request_id_var.reset(token)
     assert line["request_id"] == "req-42" and line["status"] == 200 and line["message"] == "request"
+
+
+def test_serving_path_never_imports_torch():
+    import subprocess
+    import sys
+
+    code = "import sys, lumen.cli, lumen.api.app, lumen.inspection; sys.exit(int('torch' in sys.modules))"
+    assert subprocess.run([sys.executable, "-c", code], check=False).returncode == 0

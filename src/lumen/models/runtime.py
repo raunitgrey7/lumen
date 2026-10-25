@@ -14,6 +14,8 @@ import onnxruntime as ort
 
 from lumen.data.types import ByteImage
 
+ort.disable_telemetry_events()
+
 
 class OnnxDetector:
     """An exported detector: uint8 images (n, h, w, 3) to scores (n,) and maps (n, h, w)."""

@@ -10,6 +10,7 @@ import torch
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from lumen.data import camera
 from lumen.data.dataset import Split, render_sample
 from lumen.features.texture import N_FEATURES, gabor_energy, lbp_riu2, patch_features, patch_pool
 from lumen.models import backbone
@@ -171,22 +172,26 @@ def test_calibration_thresholds_and_round_trip(rng, tmp_path: Path):
     assert loaded.image_threshold == cal.image_threshold and np.array_equal(loaded.border.sigma, cal.border.sigma)
 
 
-def test_router_routes_surfaces_and_flags_foreign_images(tmp_path: Path):
+def test_router_routes_surfaces_under_shifts_and_flags_foreign_colours(tmp_path: Path):
+    surfaces = ("metal", "fabric", "wood", "pcb")
     train = {
-        s: np.stack([render_sample(s, None, (6, 0, i, 0, k)).image for k in range(3)])
-        for i, s in enumerate(("metal", "pcb"))
+        s: np.stack([render_sample(s, None, (6, 0, i, 0, k)).image for k in range(3)]) for i, s in enumerate(surfaces)
     }
     val = {
-        s: np.stack([render_sample(s, None, (6, 1, i, 0, k)).image for k in range(3)])
-        for i, s in enumerate(("metal", "pcb"))
+        s: np.stack([render_sample(s, None, (6, 1, i, 0, k)).image for k in range(3)]) for i, s in enumerate(surfaces)
     }
     router = SurfaceRouter.fit(train, val)
-    assert router.route(render_sample("pcb", "stain", (6, 2, 1, 3, 0)).image).surface == "pcb"
-    assert router.route(render_sample("metal", "crack", (6, 2, 0, 4, 0)).image).surface == "metal"
-    noise = np.random.default_rng(0).integers(0, 255, (256, 256, 3)).astype(np.uint8)
-    assert not router.route(noise).known
+    for i, surface in enumerate(surfaces):
+        image = render_sample(surface, "stain", (6, 2, i, 3, 0)).image
+        for shifted in (image, camera.exposure(image, 0.7), camera.blur(image, 2.0), camera.gradient(image, 0.3)):
+            assert router.route(shifted).surface == surface
+    red = np.zeros((256, 256, 3), np.uint8)
+    red[..., 0] = 200
+    assert not router.route(red).known
+    grey = np.full((256, 256, 3), 128, np.uint8)
+    assert router.route(grey).surface == "metal"
     router.save(tmp_path / "r.npz")
-    assert SurfaceRouter.load(tmp_path / "r.npz").route(noise).surface == router.route(noise).surface
+    assert SurfaceRouter.load(tmp_path / "r.npz").route(red).distance == pytest.approx(router.route(red).distance)
 
 
 def test_onnx_export_matches_torch(tmp_path: Path, tiny_test: Split):

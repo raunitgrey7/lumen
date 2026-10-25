@@ -12,6 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import torch
 from fastapi.testclient import TestClient
 
 from lumen.api.app import create_app
@@ -20,6 +21,8 @@ from lumen.data.dataset import DatasetConfig, Split, generate_split
 from lumen.models.cnn import TrainConfig
 from lumen.models.patchcore import PatchCoreConfig
 from lumen.pipeline import PipelineConfig, train_and_bundle
+
+torch.set_num_threads(2)
 
 TINY = DatasetConfig(seed=5, n_train=6, n_val=6, n_test_good=4, n_test_defect=1, n_sup_good=6, n_sup_defect=2)
 
