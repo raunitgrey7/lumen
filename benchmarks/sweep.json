@@ -1,0 +1,176 @@
+{
+  "seeds": {
+    "0": {
+      "image_auroc_mean": 0.8970149739583333,
+      "recall_at_1pct_fpr": 0.6833333333333333,
+      "recall_per_defect": {
+        "scratch": 0.6125,
+        "dent": 0.825,
+        "stain": 0.91875,
+        "crack": 0.61875,
+        "missing_component": 0.0
+      },
+      "auroc_per_defect": {
+        "scratch": 0.8713671875,
+        "dent": 0.9678125,
+        "stain": 0.9876953125,
+        "crack": 0.8708984375,
+        "missing_component": 0.56890625
+      },
+      "train_seconds": 97.02085304199136
+    },
+    "1": {
+      "image_auroc_mean": 0.888759765625,
+      "recall_at_1pct_fpr": 0.6683333333333333,
+      "recall_per_defect": {
+        "scratch": 0.5625,
+        "dent": 0.8125,
+        "stain": 0.9375,
+        "crack": 0.59375,
+        "missing_component": 0.025
+      },
+      "auroc_per_defect": {
+        "scratch": 0.8705859375,
+        "dent": 0.9613281250000001,
+        "stain": 0.9966796875,
+        "crack": 0.8523046875,
+        "missing_component": 0.48375
+      },
+      "train_seconds": 98.76602816701052
+    },
+    "2": {
+      "image_auroc_mean": 0.8806933593749999,
+      "recall_at_1pct_fpr": 0.6133333333333333,
+      "recall_per_defect": {
+        "scratch": 0.525,
+        "dent": 0.8,
+        "stain": 0.88125,
+        "crack": 0.49375,
+        "missing_component": 0.0
+      },
+      "auroc_per_defect": {
+        "scratch": 0.8564843750000001,
+        "dent": 0.9665625,
+        "stain": 0.9882421875,
+        "crack": 0.8432031249999999,
+        "missing_component": 0.479375
+      },
+      "train_seconds": 115.83109291701112
+    }
+  },
+  "holdout": {
+    "scratch": {
+      "image_auroc_mean": 0.8816341145833334,
+      "recall_at_1pct_fpr": 0.6466666666666666,
+      "recall_per_defect": {
+        "scratch": 0.48125,
+        "dent": 0.825,
+        "stain": 0.93125,
+        "crack": 0.59375,
+        "missing_component": 0.025
+      },
+      "auroc_per_defect": {
+        "scratch": 0.8248437500000001,
+        "dent": 0.9765625,
+        "stain": 0.98828125,
+        "crack": 0.8803515625,
+        "missing_component": 0.48453125
+      },
+      "train_seconds": 92.50566574998084
+    },
+    "dent": {
+      "image_auroc_mean": 0.9095800781250001,
+      "recall_at_1pct_fpr": 0.71,
+      "recall_per_defect": {
+        "scratch": 0.7375,
+        "dent": 0.5375,
+        "stain": 0.93125,
+        "crack": 0.725,
+        "missing_component": 0.0
+      },
+      "auroc_per_defect": {
+        "scratch": 0.9359375,
+        "dent": 0.827890625,
+        "stain": 0.9847656250000001,
+        "crack": 0.930390625,
+        "missing_component": 0.5215625
+      },
+      "train_seconds": 105.29826891701669
+    },
+    "stain": {
+      "image_auroc_mean": 0.929580078125,
+      "recall_at_1pct_fpr": 0.7416666666666667,
+      "recall_per_defect": {
+        "scratch": 0.7625,
+        "dent": 0.7875,
+        "stain": 0.775,
+        "crack": 0.84375,
+        "missing_component": 0.025
+      },
+      "auroc_per_defect": {
+        "scratch": 0.9415625,
+        "dent": 0.972890625,
+        "stain": 0.9430078125000001,
+        "crack": 0.9731640625,
+        "missing_component": 0.56515625
+      },
+      "train_seconds": 113.09200274999603
+    },
+    "crack": {
+      "image_auroc_mean": 0.8943326822916666,
+      "recall_at_1pct_fpr": 0.62,
+      "recall_per_defect": {
+        "scratch": 0.58125,
+        "dent": 0.8375,
+        "stain": 0.9375,
+        "crack": 0.28125,
+        "missing_component": 0.425
+      },
+      "auroc_per_defect": {
+        "scratch": 0.8707812500000001,
+        "dent": 0.9703906250000001,
+        "stain": 0.9957031249999999,
+        "crack": 0.7748828125,
+        "missing_component": 0.95328125
+      },
+      "train_seconds": 112.48456683399854
+    },
+    "missing_component": {
+      "image_auroc_mean": 0.9219661458333334,
+      "recall_at_1pct_fpr": 0.6533333333333333,
+      "recall_per_defect": {
+        "scratch": 0.58125,
+        "dent": 0.7375,
+        "stain": 0.88125,
+        "crack": 0.61875,
+        "missing_component": 0.0
+      },
+      "auroc_per_defect": {
+        "scratch": 0.905,
+        "dent": 0.9634375,
+        "stain": 0.995,
+        "crack": 0.934296875,
+        "missing_component": 0.52765625
+      },
+      "train_seconds": 83.32360304100439
+    }
+  },
+  "reference_recall": {
+    "patchcore": {
+      "scratch": 0.8125,
+      "dent": 0.775,
+      "stain": 0.73125,
+      "crack": 0.78125,
+      "missing_component": 0.45
+    },
+    "classical": {
+      "scratch": 0.625,
+      "dent": 0.55,
+      "stain": 0.80625,
+      "crack": 0.48125,
+      "missing_component": 0.825
+    }
+  },
+  "main_cnn_auroc_mean": 0.8970149739583333,
+  "total_seconds": 953.4119820420165
+}
