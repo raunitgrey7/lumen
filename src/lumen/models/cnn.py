@@ -123,9 +123,17 @@ def sample_crops(
 
 def train_cnn(split: Split, config: TrainConfig) -> tuple[DefectCNN, TrainHistory]:
     """Train on a labelled split (images, masks); deterministic for a fixed seed and thread count."""
+    previous = torch.are_deterministic_algorithms_enabled()
+    torch.use_deterministic_algorithms(True)
+    try:
+        return _train(split, config)
+    finally:
+        torch.use_deterministic_algorithms(previous)
+
+
+def _train(split: Split, config: TrainConfig) -> tuple[DefectCNN, TrainHistory]:
     torch.set_num_threads(config.threads)
     torch.manual_seed(config.seed)
-    torch.use_deterministic_algorithms(True)
     rng = np.random.default_rng(config.seed)
     net = DefectCNN(config.width)
     steps_per_epoch = int(np.ceil(len(split) / config.batch_size))

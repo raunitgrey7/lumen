@@ -51,6 +51,15 @@ def render_sample(surface: str, defect: str | None, key: tuple[int, ...]) -> Sam
     return Sample(expose(radiance, camera), mask, surface, defect, severity, meta)
 
 
+def sample_key(surface: str, seed: int) -> tuple[int, ...]:
+    """Key of a stand-alone demo sample; four words, so it never collides with a five-word dataset key.
+
+    The nominal part and every defective variant of one seed share the key,
+    so they are twins: the same texture and camera with and without the defect.
+    """
+    return (seed, 9, SURFACES.index(surface), 0)
+
+
 @dataclass(frozen=True)
 class DatasetConfig:
     """Sizes per surface; defect counts are per applicable defect type."""

@@ -46,6 +46,7 @@ class PipelineConfig:
     threads: int = 2
     workers: int = 2
     allow_download: bool = True
+    pretrained: bool = True
     data_dir: Path = DATA_DIR
     use_cache: bool = True
 
@@ -112,7 +113,7 @@ def fit_detectors(splits: Splits, config: PipelineConfig, cnn_split: Split | Non
     classical = ClassicalDetector.fit({s: images_of(splits.train, s) for s in SURFACES})
     timings["fit_classical_s"] = time.perf_counter() - start
     start = time.perf_counter()
-    embedder, source = make_embedder(config)
+    embedder, source = make_embedder(config, pretrained=config.pretrained)
     patchcore = fit_patchcore_all(embedder, splits.train, config)
     timings["fit_patchcore_s"] = time.perf_counter() - start
     net, history = train_cnn(cnn_split if cnn_split is not None else splits.sup, config.cnn)

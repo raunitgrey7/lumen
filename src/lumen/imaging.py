@@ -55,6 +55,8 @@ def decode_image(data: bytes) -> DecodedImage:
         raise ImageRejectedError("empty upload")
     try:
         image = Image.open(io.BytesIO(data))
+    except Image.DecompressionBombError as exc:
+        raise ImageRejectedError(f"image exceeds the {MAX_PIXELS} pixel limit") from exc
     except (UnidentifiedImageError, OSError) as exc:
         raise ImageRejectedError("not a decodable image") from exc
     if image.format not in ALLOWED_FORMATS:

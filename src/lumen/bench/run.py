@@ -70,6 +70,11 @@ def pipeline_config(options: BenchOptions) -> PipelineConfig:
     return PipelineConfig(data=DatasetConfig(seed=options.seed), allow_download=options.allow_download)
 
 
+def progress(message: str) -> None:
+    """One progress line per finished stage, flushed so a log file can be followed."""
+    print(f"[bench {time.strftime('%H:%M:%S')}] {message}", flush=True)
+
+
 def _git_commit() -> str:
     try:
         commit = subprocess.run(
@@ -143,8 +148,10 @@ def _experiments(options: BenchOptions, config: PipelineConfig, state: dict[str,
     start = time.perf_counter()
     robust = experiments.robustness(detectors, calibrations, subset, router)
     timer["robustness_s"] = time.perf_counter() - start
+    progress(f"robustness on {len(subset)} images x {len(robust)} conditions: {timer['robustness_s']:.1f} s")
     held, held_seconds = experiments.holdout(splits, config, options.holdout, options.seed)
     timer["holdout_s"] = time.perf_counter() - start - timer["robustness_s"]
+    progress(f"held-out {options.holdout} CNN: {timer['holdout_s']:.1f} s")
     default_on_subset = evaluate_detector(
         lambda i, s: detectors.raw_maps("patchcore", i, s), subset, calibrations, "patchcore", options.seed
     )
@@ -162,6 +169,7 @@ def _experiments(options: BenchOptions, config: PipelineConfig, state: dict[str,
         ),
     }
     timer["ablations_s"] = time.perf_counter() - start - timer["robustness_s"] - timer["holdout_s"]
+    progress(f"PatchCore ablations: {timer['ablations_s']:.1f} s")
     return {
         "robustness": robust,
         "holdout": _holdout_section(state["models"], held, options.holdout, held_seconds),
@@ -181,9 +189,14 @@ def run(options: BenchOptions) -> dict[str, Any]:
     config = pipeline_config(options)
     splits = load_splits(config)
     data_seconds = time.perf_counter() - start
+    progress(f"data ready: {data_seconds:.1f} s")
     detectors = fit_detectors(splits, config)
+    progress(
+        f"detectors fitted ({detectors.backbone}): {', '.join(f'{k} {v:.1f}' for k, v in detectors.timings.items())}"
+    )
     calibrations = calibrate(detectors, splits.val)
     router = fit_router(splits)
+    progress("calibrated on nominal validation images")
     eval_start = time.perf_counter()
     models = {
         name: evaluate_detector(
@@ -192,6 +205,7 @@ def run(options: BenchOptions) -> dict[str, Any]:
         for name in DETECTORS
     }
     eval_seconds = time.perf_counter() - eval_start
+    progress(f"evaluated {len(splits.test)} test images: {eval_seconds:.1f} s")
     write_bundle(detectors, calibrations, router, options.bundle_dir, {"benchmark_seed": options.seed})
     state = {"splits": splits, "detectors": detectors, "calibrations": calibrations, "router": router, "models": models}
     extra = _experiments(options, config, state)

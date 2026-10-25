@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>lumen inspection</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>lumen <span class="sub">visual inspection</span></h1>
+    <div id="status" class="pill">connecting</div>
+  </header>
+  <p id="model-info" class="muted"></p>
+
+  <section class="card controls">
+    <label>Detector
+      <select id="detector">
+        <option value="patchcore">patchcore (nominal only)</option>
+        <option value="classical">classical (nominal only)</option>
+        <option value="cnn">cnn (supervised)</option>
+      </select>
+    </label>
+    <label>Surface
+      <select id="surface">
+        <option value="auto">auto (router)</option>
+        <option value="metal">metal</option>
+        <option value="fabric">fabric</option>
+        <option value="wood">wood</option>
+        <option value="pcb">pcb</option>
+      </select>
+    </label>
+    <label>API key <input id="api-key" type="password" placeholder="only if APP_API_KEY is set" autocomplete="off"></label>
+  </section>
+
+  <div class="grid two">
+    <section class="card">
+      <h2>Generated part</h2>
+      <p class="muted">Renders a new part with the seeded generator, then inspects it.</p>
+      <div class="row">
+        <label>Surface
+          <select id="gen-surface">
+            <option value="metal">metal</option>
+            <option value="fabric">fabric</option>
+            <option value="wood">wood</option>
+            <option value="pcb">pcb</option>
+          </select>
+        </label>
+        <label>Defect <select id="gen-defect"></select></label>
+        <label>Seed <input id="gen-seed" type="number" min="0" max="1000000" value="1"></label>
+      </div>
+      <button id="gen-run">Generate and inspect</button>
+    </section>
+    <section class="card">
+      <h2>Upload</h2>
+      <p class="muted">PNG, JPEG or BMP, up to 16 files. Images are resized to 256 x 256.</p>
+      <input id="upload" type="file" accept="image/png,image/jpeg,image/bmp" multiple>
+      <button id="upload-run">Inspect uploads</button>
+    </section>
+  </div>
+
+  <section class="card" id="result-card" hidden>
+    <h2>Result <span id="verdict" class="badge"></span></h2>
+    <div class="grid two">
+      <figure><img id="original" alt="inspected image"><figcaption>input (256 x 256)</figcaption></figure>
+      <figure><img id="overlay" alt="anomaly heatmap overlay"><figcaption>calibrated anomaly map, regions boxed</figcaption></figure>
+    </div>
+    <div class="scorebar"><div id="score-fill"></div><div id="score-mark"></div></div>
+    <p id="result-text"></p>
+    <ul id="regions"></ul>
+  </section>
+
+  <section class="card" id="batch-card" hidden>
+    <h2>Batch</h2>
+    <p id="batch-summary"></p>
+    <div id="batch-grid" class="gallery"></div>
+  </section>
+
+  <section class="card">
+    <h2>Recent inspections</h2>
+    <div id="history" class="gallery"></div>
+  </section>
+  <script src="/static/app.js"></script>
+</body>
+</html>
