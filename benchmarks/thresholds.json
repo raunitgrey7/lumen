@@ -1,0 +1,18 @@
+{
+  "comment": "Set from development-seed measurements (seed 11) before the first evaluation-seed run, with margins for platform and threading differences. See docs/EVALUATION.md.",
+  "rules": [
+    {"path": "models.patchcore.image_auroc.mean", "op": ">=", "value": 0.90},
+    {"path": "models.patchcore.pixel_aupro.mean", "op": ">=", "value": 0.88},
+    {"path": "models.patchcore.recall_at_1pct_fpr.overall", "op": ">=", "value": 0.60},
+    {"path": "models.patchcore.deployed.fpr", "op": "<=", "value": 0.05},
+    {"path": "models.classical.image_auroc.mean", "op": ">=", "value": 0.85},
+    {"path": "models.cnn.image_auroc.mean", "op": ">=", "value": 0.85},
+    {"path": "onnx.patchcore.max_abs_calibrated_score_diff", "op": "<=", "value": 0.01},
+    {"path": "onnx.patchcore.verdict_agreement", "op": ">=", "value": 0.99},
+    {"path": "onnx.cnn.max_abs_calibrated_score_diff", "op": "<=", "value": 0.01},
+    {"path": "onnx.cnn.verdict_agreement", "op": ">=", "value": 0.99},
+    {"path": "latency.patchcore_onnx.p50_ms", "op": "<=", "value": 150},
+    {"path": "latency.inspect_routed_patchcore.p50_ms", "op": "<=", "value": 250},
+    {"path": "router.accuracy", "op": ">=", "value": 0.99}
+  ]
+}

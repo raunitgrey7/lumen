@@ -70,7 +70,7 @@ def render_metal(rng: np.random.Generator, size: int = IMAGE_SIZE) -> SurfaceRen
 def _weave_luminance(rng: np.random.Generator, size: int) -> tuple[FloatArray, np.ndarray]:
     """Luminance of a plain weave on the supersampled grid and the warp-on-top map."""
     n = size * SUPERSAMPLE
-    period = rng.uniform(7.0, 10.0)
+    period = 8.5 * rng.uniform(0.97, 1.03)
     yy, xx = pixel_grid(size, SUPERSAMPLE)
     u, v = _rotate(yy, xx, float(rng.normal(0.0, np.deg2rad(1.0))))
     wander_u = 0.7 * smooth_noise_1d(rng, n, 40.0 * SUPERSAMPLE)[:, None]
@@ -90,9 +90,10 @@ def _weave_luminance(rng: np.random.Generator, size: int) -> tuple[FloatArray, n
 
 
 def render_fabric(rng: np.random.Generator, size: int = IMAGE_SIZE) -> SurfaceRender:
-    """Plain-weave chambray: indigo warp, off-white weft.
+    """Plain-weave chambray: indigo warp, off-white weft, 8.5 px thread pitch.
 
-    In a plain weave every warp thread passes over one weft thread and under
+    The pitch varies by 3 percent between images, the order of real
+    thread-count tolerance within one fabric specification. In a plain weave every warp thread passes over one weft thread and under
     the next, so the visible thread alternates in a checkerboard of floats.
     Threads are close to cylinders: radiance falls from the crown to the
     flanks (a sine profile across the thread) and each float darkens where it

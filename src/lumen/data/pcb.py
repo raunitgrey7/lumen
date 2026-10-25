@@ -1,4 +1,4 @@
-"""PCB-like surface: solder mask over copper, exposed pads, vias, silkscreen and parts.
+"""PCB-like surface: one board design seen many times, as on an assembly line.
 
 A populated board seen from above is a layered composite. Glass-epoxy
 laminate is covered by green solder mask, which is translucent: it looks
@@ -9,15 +9,20 @@ outlines, and two-terminal chip parts (resistors with a black body, ceramic
 capacitors with a tan body, both with tinned end caps) sit on pad pairs.
 Routing uses 45 degree geometry on an 8 px grid, as real layouts do.
 
-On a nominal board every pad pair carries a part. Parts are kept as separate
-layers (``Component``) over the bare board so that removing one is an exact
-local recomposition: the missing-component defect changes precisely the
-pixels the part covered and nothing else.
+A line builds the same design over and over, so the layout is fixed by
+``DESIGN_SEED`` and only what really varies between boards is random: the
+board's registration under the camera (up to 3 px), the pick-and-place
+offset of each part body relative to its pads (up to 0.6 px), the colour of
+each part lot and of the solder mask, and mask thickness. Parts are kept as
+separate layers (``Component``) over the bare board, so removing one is an
+exact local recomposition: the missing-component defect changes precisely
+the pixels the part covered.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from functools import cache
 
 import numpy as np
 
@@ -36,6 +41,9 @@ CAP = (0.80, 0.80, 0.77)
 MARKING = (0.24, 0.24, 0.25)
 BODY = {"resistor": (0.07, 0.07, 0.08), "capacitor": (0.63, 0.50, 0.33)}
 SIZES = ((10.0, 5.0), (14.0, 7.0), (18.0, 9.0))
+DESIGN_SEED = 20261025
+MAX_SHIFT = 3.0
+MAX_PLACEMENT_ERROR = 0.6
 Rect = tuple[float, float, float, float]
 
 
@@ -49,6 +57,9 @@ class Part:
     width: float
     vertical: bool
     kind: str
+    body_dy: float = 0.0
+    body_dx: float = 0.0
+    tint: float = 1.0
 
     def _rect(self, a0: float, a1: float, c0: float, c1: float) -> Rect:
         """Image rectangle (y0, x0, y1, x1) from offsets along and across the part axis."""
@@ -56,13 +67,18 @@ class Part:
             return (self.cy + a0, self.cx + c0, self.cy + a1, self.cx + c1)
         return (self.cy + c0, self.cx + a0, self.cy + c1, self.cx + a1)
 
+    def _body_rect(self, a0: float, a1: float, c0: float, c1: float) -> Rect:
+        """Like ``_rect`` but displaced by the pick-and-place offset of the part body."""
+        y0, x0, y1, x1 = self._rect(a0, a1, c0, c1)
+        return (y0 + self.body_dy, x0 + self.body_dx, y1 + self.body_dy, x1 + self.body_dx)
+
     def body(self) -> Rect:
         hl, hw = self.length / 2, self.width / 2
-        return self._rect(-hl, hl, -hw, hw)
+        return self._body_rect(-hl, hl, -hw, hw)
 
     def caps(self) -> list[Rect]:
         hl, hw, cap = self.length / 2, self.width / 2, 0.22 * self.length
-        return [self._rect(-hl, -hl + cap, -hw, hw), self._rect(hl - cap, hl, -hw, hw)]
+        return [self._body_rect(-hl, -hl + cap, -hw, hw), self._body_rect(hl - cap, hl, -hw, hw)]
 
     def pads(self) -> list[Rect]:
         hl, hw, cap = self.length / 2, self.width / 2 + 1.0, 0.22 * self.length
@@ -71,7 +87,7 @@ class Part:
     def marking(self) -> Rect:
         """The printed value code on top of a resistor body."""
         hl, hw = self.length * 0.18, self.width * 0.22
-        return self._rect(-hl, hl, -hw, hw)
+        return self._body_rect(-hl, hl, -hw, hw)
 
     def outline(self) -> tuple[Rect, Rect]:
         hl, hw = self.length / 2 + 4.5, self.width / 2 + 3.0
@@ -122,39 +138,63 @@ def _route(rng: np.random.Generator, start: np.ndarray, direction: np.ndarray) -
     return np.array(points)
 
 
-def _copper_layers(
-    rng: np.random.Generator, size: int, parts: list[Part]
-) -> tuple[FloatArray, FloatArray, list[np.ndarray]]:
-    """Trace coverage, pad coverage and via centres for the bare board."""
-    shape = (size, size)
-    traces, pads, vias = np.zeros(shape, np.float32), np.zeros(shape, np.float32), []
+def _shifted(rect: Rect, shift: np.ndarray) -> Rect:
+    dy, dx = float(shift[0]), float(shift[1])
+    return (rect[0] + dy, rect[1] + dx, rect[2] + dy, rect[3] + dx)
+
+
+@dataclass(frozen=True)
+class Design:
+    """The fixed board layout: parts, trace polylines with half widths, and via centres."""
+
+    parts: tuple[Part, ...]
+    routes: tuple[tuple[np.ndarray, float], ...]
+    vias: tuple[np.ndarray, ...]
+
+
+@cache
+def board_design(size: int = IMAGE_SIZE) -> Design:
+    """The single design every board on the line is built to (deterministic)."""
+    rng = np.random.default_rng(DESIGN_SEED)
+    parts = _place_parts(rng, size)
+    routes, vias = [], []
     for part in parts:
-        for rect in part.pads():
-            pads = np.maximum(pads, rect_coverage(shape, *rect))
         for start, direction in part.terminals():
             if rng.random() < 0.75:
                 route = _route(rng, start, direction)
-                half = np.full(len(route), rng.uniform(1.1, 1.6), dtype=np.float32)
-                traces = np.maximum(traces, stroke_coverage(route, half, shape))
+                routes.append((route, float(rng.uniform(1.1, 1.6))))
                 if rng.random() < 0.4:
                     vias.append(route[-1])
-    return traces, pads, vias
+    return Design(tuple(parts), tuple(routes), tuple(vias))
 
 
-def _bare_board(rng: np.random.Generator, size: int, parts: list[Part]) -> FloatArray:
+def _copper_layers(design: Design, shift: np.ndarray, size: int) -> tuple[FloatArray, FloatArray]:
+    """Trace and pad coverage of the design registered at ``shift``."""
     shape = (size, size)
-    traces, pads, vias = _copper_layers(rng, size, parts)
+    traces, pads = np.zeros(shape, np.float32), np.zeros(shape, np.float32)
+    for part in design.parts:
+        for rect in part.pads():
+            pads = np.maximum(pads, rect_coverage(shape, *_shifted(rect, shift)))
+    for route, half in design.routes:
+        traces = np.maximum(traces, stroke_coverage(route + shift, np.full(len(route), half, np.float32), shape))
+    return traces, pads
+
+
+def _bare_board(rng: np.random.Generator, size: int, design: Design, shift: np.ndarray) -> FloatArray:
+    shape = (size, size)
+    traces, pads = _copper_layers(design, shift, size)
     board = np.empty((size, size, 3), dtype=np.float32)
-    board[:] = np.asarray(LAMINATE, dtype=np.float32) * rng.uniform(0.92, 1.08)
+    board[:] = np.asarray(LAMINATE, dtype=np.float32) * rng.uniform(0.95, 1.05)
     board = blend(board, traces, COPPER_UNDER_MASK)
     board = board * (1.0 + 0.05 * smooth_field(rng, shape, 24.0))[..., None]
     board = board + 0.008 * smooth_field(rng, shape, 0.8)[..., None]
     board = blend(board, pads, PAD)
-    for centre in vias:
-        board = blend(board, disk_coverage(shape, float(centre[0]), float(centre[1]), 2.6), PAD)
-        board = blend(board, disk_coverage(shape, float(centre[0]), float(centre[1]), 1.2), HOLE)
-    for part in parts:
-        outer, inner = part.outline()
+    for centre in design.vias:
+        cy, cx = float(centre[0] + shift[0]), float(centre[1] + shift[1])
+        board = blend(board, disk_coverage(shape, cy, cx, 2.6), PAD)
+        board = blend(board, disk_coverage(shape, cy, cx, 1.2), HOLE)
+    for part in design.parts:
+        outer, inner = (_shifted(rect, shift) for rect in part.outline())
         ring = np.clip(rect_coverage(shape, *outer) - rect_coverage(shape, *inner), 0.0, 1.0)
         board = blend(board, ring, SILK)
     return board
@@ -173,7 +213,7 @@ def _component(part: Part, size: int) -> Component:
     crop = (slice(box[0], box[2]), slice(box[1], box[3]))
     alpha = rect_coverage(shape, y0, x0, y1, x1)[crop]
     colour = np.empty((*alpha.shape, 3), dtype=np.float32)
-    colour[:] = BODY[part.kind]
+    colour[:] = np.asarray(BODY[part.kind], dtype=np.float32) * part.tint
     for rect in part.caps():
         colour = blend(colour, rect_coverage(shape, *rect)[crop], CAP)
     if part.kind == "resistor":
@@ -193,9 +233,28 @@ def composite(base: FloatArray, components: tuple[Component, ...], skip: int | N
     return out
 
 
+def _placed_parts(rng: np.random.Generator, design: Design, shift: np.ndarray) -> list[Part]:
+    """Design parts registered at ``shift`` with per-board placement error and lot colour."""
+    placed = []
+    for part in design.parts:
+        error = np.clip(rng.normal(0.0, MAX_PLACEMENT_ERROR / 2, 2), -MAX_PLACEMENT_ERROR, MAX_PLACEMENT_ERROR)
+        placed.append(
+            replace(
+                part,
+                cy=part.cy + float(shift[0]),
+                cx=part.cx + float(shift[1]),
+                body_dy=float(error[0]),
+                body_dx=float(error[1]),
+                tint=float(rng.uniform(0.9, 1.1)),
+            )
+        )
+    return placed
+
+
 def render_pcb(rng: np.random.Generator, size: int = IMAGE_SIZE) -> SurfaceRender:
-    """Populated PCB with randomly routed traces; see the module docstring for the layers."""
-    parts = _place_parts(rng, size)
-    base = _bare_board(rng, size, parts)
-    components = tuple(_component(part, size) for part in parts)
+    """One board of the fixed design; see the module docstring for what varies."""
+    design = board_design(size)
+    shift = rng.uniform(-MAX_SHIFT, MAX_SHIFT, 2)
+    base = _bare_board(rng, size, design, shift)
+    components = tuple(_component(part, size) for part in _placed_parts(rng, design, shift))
     return SurfaceRender(composite(base, components), 0.0, base=base, components=components)

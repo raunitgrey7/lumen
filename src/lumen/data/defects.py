@@ -6,7 +6,11 @@ pointwise camera model this makes masks exact: outside the mask a defective
 image is bit-identical to its nominal twin (``apply_defect`` also enforces
 it). Severity in [0, 1] scales contrast or depth, and for a missing part it
 is the part's area relative to the largest part, so recall can be reported
-against how subtle a defect is.
+against how subtle a defect is. Contrast and width ranges are set per
+surface so that severity 0 sits near the visibility threshold of that
+texture: a scratch that is plain on brushed metal is lost in the weave of
+fabric at the same contrast, because the visibility of a line depends on
+the contrast of the texture around it (visual masking).
 
 Physics behind each defect:
 
@@ -18,10 +22,13 @@ Physics behind each defect:
   Shading follows the Lambertian cosine between the tilted normal and the
   light; on specular metal the reflected streaks are displaced in proportion
   to the slope, and in wood the crushed fibres darken.
-* stain: a dried liquid. Absorption follows the Beer-Lambert law per colour
-  channel, and because the contact line stays pinned while the liquid
-  evaporates, solute collects at the rim (the coffee-ring effect, Deegan et
-  al. 1997).
+* stain: a dried film of liquid. In the two-flux approximation light
+  crosses the film twice, so the surface keeps ``T**2`` of its radiance with
+  ``T = exp(-a * c)`` per colour channel (Beer-Lambert), and the film adds
+  its own reflectance in proportion to ``1 - T**2``: oil and coffee darken,
+  flux residue on a dark solder mask shows as an amber film. Because the
+  contact line stays pinned while the liquid evaporates, solute collects at
+  the rim (the coffee-ring effect, Deegan et al. 1997).
 * crack: a brittle fracture. The path is tortuous with kinks and up to two
   branches, the opening tapers towards the tips and the gap is in shadow.
   Wood checks run along the grain; a cut in fabric shows the dark backing.
@@ -54,6 +61,24 @@ STAIN_ABSORPTION: dict[str, tuple[float, float, float]] = {
     "fabric": (0.55, 1.0, 1.7),
     "wood": (1.2, 1.1, 1.0),
     "pcb": (0.35, 0.65, 1.6),
+}
+STAIN_ALBEDO: dict[str, tuple[float, float, float]] = {
+    "metal": (0.30, 0.28, 0.22),
+    "fabric": (0.30, 0.18, 0.09),
+    "wood": (0.22, 0.16, 0.11),
+    "pcb": (0.62, 0.48, 0.16),
+}
+SCRATCH_CONTRAST: dict[str, tuple[float, float]] = {
+    "metal": (0.04, 0.30),
+    "wood": (0.04, 0.30),
+    "fabric": (0.12, 0.50),
+    "pcb": (0.25, 0.95),
+}
+CRACK_HALF_WIDTH: dict[str, tuple[float, float]] = {
+    "metal": (0.5, 1.5),
+    "wood": (0.5, 1.5),
+    "fabric": (1.0, 2.5),
+    "pcb": (0.5, 1.5),
 }
 DefectRender = tuple[FloatArray, FloatArray, float]
 Renderer = Callable[[np.random.Generator, str, SurfaceRender, float], DefectRender]
@@ -99,10 +124,12 @@ def _scratch(rng: np.random.Generator, surface: str, render: SurfaceRender, seve
     half = (rng.uniform(0.5, 1.4) * np.sqrt(np.sin(np.pi * t)) + 0.2).astype(np.float32)
     cov = stroke_coverage(path, half, (size, size))[..., None]
     rad = render.radiance
+    low, high = SCRATCH_CONTRAST[surface]
+    strength = low + (high - low) * severity
     if surface == "pcb":
-        return rad + cov * (0.25 + 0.7 * severity) * (COPPER - rad), cov[..., 0], severity
+        return rad + cov * strength * (COPPER - rad), cov[..., 0], severity
     sign = 1.0 if rng.random() < 0.7 else -1.0
-    return rad + cov * sign * (0.04 + 0.26 * severity), cov[..., 0], severity
+    return rad + cov * sign * strength, cov[..., 0], severity
 
 
 def _dent_box(size: int, cy: float, cx: float, reach: float) -> tuple[slice, slice, FloatArray, FloatArray]:
@@ -163,9 +190,10 @@ def _stain(rng: np.random.Generator, surface: str, render: SurfaceRender, severi
     cov = np.clip(0.5 + level * radius, 0.0, 1.0) * _largest_component(level * radius > -0.5)
     ring = 0.35 + 0.65 * np.exp(-np.maximum(level * radius, 0.0) / rng.uniform(1.5, 4.0))
     absorb = np.asarray(STAIN_ABSORPTION[surface], dtype=np.float32) * rng.uniform(0.85, 1.15, 3)
-    concentration = (0.06 + 0.5 * severity) * ring * cov
+    transmit = np.exp(-2.0 * absorb * ((0.06 + 0.5 * severity) * ring * cov)[..., None])
     out = render.radiance.copy()
-    out[rows, cols] = render.radiance[rows, cols] * np.exp(-absorb * concentration[..., None])
+    albedo = np.asarray(STAIN_ALBEDO[surface], dtype=np.float32)
+    out[rows, cols] = render.radiance[rows, cols] * transmit + albedo * (1.0 - transmit)
     support = np.zeros((size, size), dtype=np.float32)
     support[rows, cols] = cov
     return out, support, severity
@@ -182,7 +210,7 @@ def _crack(rng: np.random.Generator, surface: str, render: SurfaceRender, severi
 
     main = _path_inside(rng, size, lambda s, a: _crack_path(rng, s, a, length), heading)
     t = np.linspace(0.0, 1.0, len(main))
-    half = (rng.uniform(0.5, 1.5) * (1.0 - 0.8 * t) + 0.15).astype(np.float32)
+    half = (rng.uniform(*CRACK_HALF_WIDTH[surface]) * (1.0 - 0.8 * t) + 0.15).astype(np.float32)
     cov = stroke_coverage(main, half, shape)
     for _ in range(int(rng.integers(0, 3))):
         at = int(rng.integers(len(main) // 4, len(main) - 1))
