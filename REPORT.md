@@ -25,7 +25,7 @@ downloaded once by `make setup` and checked against a pinned SHA-256
 
 ## 3. Measured results
 
-All numbers come from `make bench` at commit `1ce7b76` (dataset seed 2026, 640.6 s in total) and are stored
+All numbers come from `make bench` at commit `4de50af` (dataset seed 2026, 640.6 s in total) and are stored
 in `benchmarks/results.json`; `benchmarks/RESULTS.md` is the full rendering and the README block is written
 from the same file. A test fails if the README block and the results file disagree.
 
