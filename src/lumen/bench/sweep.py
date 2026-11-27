@@ -7,7 +7,7 @@ seeds when each defect type has 30 labelled images per surface? This module
 answers both on the same data and settings as the main benchmark: three
 training seeds on all defects (seed 0 must reproduce the main benchmark's
 CNN exactly, which doubles as a determinism check across processes) and
-five held-out runs. It takes about ten minutes on two threads and reads the
+five held-out runs. It takes about 23 minutes on two threads and reads the
 nominal-only detectors' numbers from ``benchmarks/results.json``, so run
 ``make bench`` first.
 

@@ -1,158 +1,158 @@
 {
   "seeds": {
     "0": {
-      "image_auroc_mean": 0.8970149739583333,
-      "recall_at_1pct_fpr": 0.6833333333333333,
+      "image_auroc_mean": 0.974541015625,
+      "recall_at_1pct_fpr": 0.8966666666666666,
       "recall_per_defect": {
-        "scratch": 0.6125,
-        "dent": 0.825,
-        "stain": 0.91875,
-        "crack": 0.61875,
-        "missing_component": 0.0
+        "scratch": 0.8,
+        "dent": 0.8625,
+        "stain": 0.98125,
+        "crack": 0.9,
+        "missing_component": 1.0
       },
       "auroc_per_defect": {
-        "scratch": 0.8713671875,
-        "dent": 0.9678125,
-        "stain": 0.9876953125,
-        "crack": 0.8708984375,
-        "missing_component": 0.56890625
+        "scratch": 0.938359375,
+        "dent": 0.984140625,
+        "stain": 0.9971875,
+        "crack": 0.981015625,
+        "missing_component": 1.0
       },
-      "train_seconds": 97.02085304199136
+      "train_seconds": 171.2096559170168
     },
     "1": {
-      "image_auroc_mean": 0.888759765625,
-      "recall_at_1pct_fpr": 0.6683333333333333,
+      "image_auroc_mean": 0.9756901041666666,
+      "recall_at_1pct_fpr": 0.88,
       "recall_per_defect": {
-        "scratch": 0.5625,
-        "dent": 0.8125,
-        "stain": 0.9375,
-        "crack": 0.59375,
-        "missing_component": 0.025
+        "scratch": 0.71875,
+        "dent": 0.9375,
+        "stain": 0.975,
+        "crack": 0.8875,
+        "missing_component": 1.0
       },
       "auroc_per_defect": {
-        "scratch": 0.8705859375,
-        "dent": 0.9613281250000001,
-        "stain": 0.9966796875,
-        "crack": 0.8523046875,
-        "missing_component": 0.48375
+        "scratch": 0.933046875,
+        "dent": 0.992734375,
+        "stain": 0.9991015624999999,
+        "crack": 0.9793359375,
+        "missing_component": 1.0
       },
-      "train_seconds": 98.76602816701052
+      "train_seconds": 170.44623620796483
     },
     "2": {
-      "image_auroc_mean": 0.8806933593749999,
-      "recall_at_1pct_fpr": 0.6133333333333333,
+      "image_auroc_mean": 0.9772721354166667,
+      "recall_at_1pct_fpr": 0.89,
       "recall_per_defect": {
-        "scratch": 0.525,
-        "dent": 0.8,
-        "stain": 0.88125,
-        "crack": 0.49375,
-        "missing_component": 0.0
+        "scratch": 0.79375,
+        "dent": 0.875,
+        "stain": 0.975,
+        "crack": 0.8875,
+        "missing_component": 0.975
       },
       "auroc_per_defect": {
-        "scratch": 0.8564843750000001,
-        "dent": 0.9665625,
-        "stain": 0.9882421875,
-        "crack": 0.8432031249999999,
-        "missing_component": 0.479375
+        "scratch": 0.94828125,
+        "dent": 0.988828125,
+        "stain": 0.9985546875,
+        "crack": 0.9774609375000001,
+        "missing_component": 0.9990625
       },
-      "train_seconds": 115.83109291701112
+      "train_seconds": 172.14899050001986
     }
   },
   "holdout": {
     "scratch": {
-      "image_auroc_mean": 0.8816341145833334,
-      "recall_at_1pct_fpr": 0.6466666666666666,
+      "image_auroc_mean": 0.9453059895833333,
+      "recall_at_1pct_fpr": 0.805,
       "recall_per_defect": {
-        "scratch": 0.48125,
-        "dent": 0.825,
-        "stain": 0.93125,
-        "crack": 0.59375,
-        "missing_component": 0.025
+        "scratch": 0.50625,
+        "dent": 0.875,
+        "stain": 0.98125,
+        "crack": 0.84375,
+        "missing_component": 1.0
       },
       "auroc_per_defect": {
-        "scratch": 0.8248437500000001,
-        "dent": 0.9765625,
-        "stain": 0.98828125,
-        "crack": 0.8803515625,
-        "missing_component": 0.48453125
+        "scratch": 0.8480078125,
+        "dent": 0.9809375,
+        "stain": 0.9991796875000001,
+        "crack": 0.96734375,
+        "missing_component": 0.99671875
       },
-      "train_seconds": 92.50566574998084
+      "train_seconds": 151.79569300008006
     },
     "dent": {
-      "image_auroc_mean": 0.9095800781250001,
-      "recall_at_1pct_fpr": 0.71,
+      "image_auroc_mean": 0.9699837239583333,
+      "recall_at_1pct_fpr": 0.8666666666666667,
       "recall_per_defect": {
-        "scratch": 0.7375,
-        "dent": 0.5375,
-        "stain": 0.93125,
-        "crack": 0.725,
-        "missing_component": 0.0
+        "scratch": 0.825,
+        "dent": 0.6125,
+        "stain": 0.9625,
+        "crack": 0.90625,
+        "missing_component": 1.0
       },
       "auroc_per_defect": {
-        "scratch": 0.9359375,
-        "dent": 0.827890625,
-        "stain": 0.9847656250000001,
-        "crack": 0.930390625,
-        "missing_component": 0.5215625
+        "scratch": 0.96,
+        "dent": 0.8785937500000001,
+        "stain": 0.9978125,
+        "crack": 0.9868359375,
+        "missing_component": 1.0
       },
-      "train_seconds": 105.29826891701669
+      "train_seconds": 155.37970545806456
     },
     "stain": {
-      "image_auroc_mean": 0.929580078125,
-      "recall_at_1pct_fpr": 0.7416666666666667,
+      "image_auroc_mean": 0.9691861979166667,
+      "recall_at_1pct_fpr": 0.8783333333333333,
       "recall_per_defect": {
-        "scratch": 0.7625,
-        "dent": 0.7875,
-        "stain": 0.775,
-        "crack": 0.84375,
-        "missing_component": 0.025
+        "scratch": 0.84375,
+        "dent": 0.9125,
+        "stain": 0.81875,
+        "crack": 0.925,
+        "missing_component": 1.0
       },
       "auroc_per_defect": {
-        "scratch": 0.9415625,
-        "dent": 0.972890625,
-        "stain": 0.9430078125000001,
-        "crack": 0.9731640625,
-        "missing_component": 0.56515625
+        "scratch": 0.9576953125,
+        "dent": 0.982421875,
+        "stain": 0.9519531250000001,
+        "crack": 0.986875,
+        "missing_component": 1.0
       },
-      "train_seconds": 113.09200274999603
+      "train_seconds": 155.49745470797643
     },
     "crack": {
-      "image_auroc_mean": 0.8943326822916666,
-      "recall_at_1pct_fpr": 0.62,
+      "image_auroc_mean": 0.9259765625,
+      "recall_at_1pct_fpr": 0.7366666666666667,
       "recall_per_defect": {
-        "scratch": 0.58125,
-        "dent": 0.8375,
-        "stain": 0.9375,
-        "crack": 0.28125,
-        "missing_component": 0.425
+        "scratch": 0.7125,
+        "dent": 0.8625,
+        "stain": 0.99375,
+        "crack": 0.375,
+        "missing_component": 1.0
       },
       "auroc_per_defect": {
-        "scratch": 0.8707812500000001,
-        "dent": 0.9703906250000001,
-        "stain": 0.9957031249999999,
-        "crack": 0.7748828125,
-        "missing_component": 0.95328125
+        "scratch": 0.9297656249999999,
+        "dent": 0.978984375,
+        "stain": 0.999375,
+        "crack": 0.8087109374999999,
+        "missing_component": 0.99953125
       },
-      "train_seconds": 112.48456683399854
+      "train_seconds": 150.59594804199878
     },
     "missing_component": {
-      "image_auroc_mean": 0.9219661458333334,
-      "recall_at_1pct_fpr": 0.6533333333333333,
+      "image_auroc_mean": 0.9412304687499999,
+      "recall_at_1pct_fpr": 0.8383333333333334,
       "recall_per_defect": {
-        "scratch": 0.58125,
-        "dent": 0.7375,
-        "stain": 0.88125,
-        "crack": 0.61875,
+        "scratch": 0.81875,
+        "dent": 0.9,
+        "stain": 0.9875,
+        "crack": 0.8875,
         "missing_component": 0.0
       },
       "auroc_per_defect": {
-        "scratch": 0.905,
-        "dent": 0.9634375,
-        "stain": 0.995,
-        "crack": 0.934296875,
-        "missing_component": 0.52765625
+        "scratch": 0.9482812500000001,
+        "dent": 0.987578125,
+        "stain": 0.99921875,
+        "crack": 0.9792968750000001,
+        "missing_component": 0.4075
       },
-      "train_seconds": 83.32360304100439
+      "train_seconds": 150.46498095907737
     }
   },
   "reference_recall": {
@@ -171,6 +171,6 @@
       "missing_component": 0.825
     }
   },
-  "main_cnn_auroc_mean": 0.8970149739583333,
-  "total_seconds": 953.4119820420165
+  "main_cnn_auroc_mean": 0.974541015625,
+  "total_seconds": 1380.8040122920647
 }
