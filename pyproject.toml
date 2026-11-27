@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "Visual inspection for manufacturing: synthetic surfaces with exact defect masks, three detectors, a rigorous benchmark and an inspection API."
 readme = "README.md"
 requires-python = ">=3.13"
+license = { text = "MIT" }
+authors = [{ name = "Raunit Kumar Thakur" }]
 dependencies = [
     "fastapi>=0.162.0",
     "numpy>=2.5.4",

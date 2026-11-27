@@ -21,10 +21,14 @@ block of the README and applies the gate in `benchmarks/thresholds.json`.
 Design choices (feature layers, reflect padding, border calibration, the PCB
 design, CNN supervision, routing features) were made on a development
 dataset rendered with seed 11. The benchmark uses seed 2026, which was never
-used for a design decision, with one exception that is recorded: the router
+used for a design decision, with two exceptions that are recorded. The router
 change was prompted by the first evaluation run and then validated on the
-development seed before it was adopted (REPORT.md, finding 6). The
-unsupervised detectors and every threshold see nominal images only.
+development seed before it was adopted (REPORT.md, finding 6). The CNN's
+training schedule (80 epochs, defect types balanced) replaced a 40 epoch
+schedule after the first evaluation run showed the baseline finding no
+missing component at all; the cause was diagnosed and the new schedule
+chosen on the development seed, then evaluated once (REPORT.md, finding 8).
+The unsupervised detectors and every threshold see nominal images only.
 
 ## Dataset
 
@@ -144,11 +148,13 @@ of the calibrated map, so verdict and heatmap always agree.
 
 ## Quality gate
 
-`benchmarks/thresholds.json` holds 13 rules, set from development-seed
-measurements before the first evaluation run, below them by a margin for
+`benchmarks/thresholds.json` holds 14 rules, set from development-seed
+measurements before the evaluation run they gate, below them by a margin for
 other platforms and thread counts: PatchCore AUROC at least 0.90, AUPRO at
 least 0.88, recall at 1 percent FPR at least 0.60 and deployed FPR at most
-0.05; classical and CNN AUROC at least 0.85; ONNX calibrated score
+0.05; classical AUROC at least 0.85; CNN AUROC at least 0.93 and CNN recall
+on missing components at least 0.5 (0.988 and 1.000 on the development
+seed), so an undertrained baseline fails the gate; ONNX calibrated score
 difference at most 0.01 and verdict agreement at least 0.99 for both
 graphs; PatchCore ONNX p50 latency at most 150 ms and routed inspection at
 most 250 ms; router accuracy at least 0.99. A missing metric fails the gate.

@@ -60,7 +60,8 @@ async def _read_upload(upload: UploadFile, services: Services) -> bytes:
     limit = services.settings.max_upload_bytes
     data = await upload.read(limit + 1)
     if len(data) > limit:
-        services.metrics.rejected.inc(reason="too_large")
+        with services.metrics.lock:
+            services.metrics.rejected.inc(reason="too_large")
         raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, f"upload exceeds {limit} bytes")
     return data
 
@@ -73,7 +74,8 @@ async def _inspect_upload(
     try:
         decoded = await run_in_threadpool(decode_image, data)
     except ImageRejectedError as exc:
-        services.metrics.rejected.inc(reason="invalid_image")
+        with services.metrics.lock:
+            services.metrics.rejected.inc(reason="invalid_image")
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
     chosen = None if surface == "auto" else surface
     try:

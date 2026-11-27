@@ -9,11 +9,22 @@ the strongest labels available, a per-cell label from the exact mask (a
 cell is defective when it holds at least 4 mask pixels), using a weighted
 binary cross-entropy because defective cells are rare. Development runs
 with crop-level labels only (max or log-sum-exp pooled) learned too slowly
-to be a fair baseline in a two-minute budget. At test time the network
-runs fully convolutionally on whole images; the image score is the maximum
-of the smoothed cell-logit map, which doubles as a coarse heatmap.
-Training is seeded and uses deterministic algorithms on a fixed number of
-threads: the same seed gives the same weights.
+to be a fair baseline in a few minutes of training.
+
+Two settings decide whether this baseline is fair, and both were found the
+hard way. Defect types are not equally common in the labelled split: a
+missing component occurs on one surface and marks two to four cells per
+image, so it supplied about one positive cell in a thousand and a network
+trained on the split as it comes never learned it (recall 0.000 on the
+type, on the training images too). ``balance_defect_types`` repeats the
+images of rarer types until every type is seen as often as the commonest.
+And 40 epochs stopped while the loss was still falling: on development data
+80 balanced epochs raised mean AUROC from 0.906 to 0.985.
+
+At test time the network runs fully convolutionally on whole images; the
+image score is the maximum of the smoothed cell-logit map, which doubles as
+a coarse heatmap. Training is seeded and uses deterministic algorithms on a
+fixed number of threads: the same seed gives the same weights.
 """
 
 from __future__ import annotations
@@ -26,7 +37,7 @@ import torch
 import torch.nn.functional as F  # noqa: N812
 from torch import nn
 
-from lumen.data.dataset import Split
+from lumen.data.dataset import GOOD, Split
 from lumen.data.types import BoolMask, ByteImage
 from lumen.models.torch_maps import MapHead, to_tensor
 
@@ -69,7 +80,7 @@ class CNNScorer(nn.Module):
 
 @dataclass(frozen=True)
 class TrainConfig:
-    epochs: int = 40
+    epochs: int = 80
     batch_size: int = 32
     crop: int = 128
     lr: float = 3e-3
@@ -78,6 +89,7 @@ class TrainConfig:
     min_cell_pixels: int = 4
     positive_weight: float = 8.0
     width: int = 16
+    balance_defects: bool = True
     seed: int = 0
     threads: int = 2
 
@@ -95,6 +107,21 @@ def cell_labels(masks: BoolMask, cell: int, min_pixels: int) -> np.ndarray:
     n, h, w = masks.shape
     counts = masks.reshape(n, h // cell, cell, w // cell, cell).sum(axis=(2, 4))
     return (counts >= min_pixels).astype(np.float32)
+
+
+def balance_defect_types(defects: np.ndarray) -> np.ndarray:
+    """Indices that repeat the images of rarer defect types up to the count of the commonest.
+
+    Nominal images are kept once. The result is deterministic: every index
+    first, then whole and partial repeats of each rare type in label order.
+    """
+    kinds = sorted({str(d) for d in defects} - {GOOD})
+    index = [np.arange(defects.size)]
+    if kinds:
+        members = {kind: np.flatnonzero(defects == kind) for kind in kinds}
+        target = max(m.size for m in members.values())
+        index += [np.resize(m, target - m.size) for m in members.values() if m.size < target]
+    return np.concatenate(index)
 
 
 def sample_crops(
@@ -136,6 +163,8 @@ def _train(split: Split, config: TrainConfig) -> tuple[DefectCNN, TrainHistory]:
     torch.manual_seed(config.seed)
     rng = np.random.default_rng(config.seed)
     net = DefectCNN(config.width)
+    if config.balance_defects:
+        split = split.subset(balance_defect_types(split.defects))
     steps_per_epoch = int(np.ceil(len(split) / config.batch_size))
     optimiser = torch.optim.AdamW(net.parameters(), lr=config.lr, weight_decay=config.weight_decay)
     schedule = torch.optim.lr_scheduler.OneCycleLR(

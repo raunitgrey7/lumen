@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -22,7 +23,15 @@ from lumen.models.calibration import (
     save_calibrations,
 )
 from lumen.models.classical import ClassicalDetector, GaussianPatchModel, ledoit_wolf
-from lumen.models.cnn import CNNScorer, DefectCNN, TrainConfig, cell_labels, sample_crops, train_cnn
+from lumen.models.cnn import (
+    CNNScorer,
+    DefectCNN,
+    TrainConfig,
+    balance_defect_types,
+    cell_labels,
+    sample_crops,
+    train_cnn,
+)
 from lumen.models.export import export_onnx
 from lumen.models.heatmap import smooth, upsample_grid
 from lumen.models.patchcore import BANK_CHUNK, PatchCoreScorer, PatchEmbedder, greedy_coreset
@@ -142,6 +151,29 @@ def test_cnn_shapes_cell_labels_and_crops(rng):
         rng, sample.image[None].repeat(20, 0), sample.mask[None].repeat(20, 0), TrainConfig()
     )
     assert images.shape == (20, 128, 128, 3) and crop_masks.any(axis=(1, 2)).mean() > 0.5
+
+
+def test_balancing_repeats_rare_defect_types_only():
+    defects = np.array(["good"] * 5 + ["scratch"] * 4 + ["dent"] * 2 + ["missing_component"])
+    index = balance_defect_types(defects)
+    counts = {kind: int((defects[index] == kind).sum()) for kind in set(defects)}
+    assert counts == {"good": 5, "scratch": 4, "dent": 4, "missing_component": 4}
+    assert set(index.tolist()) == set(range(defects.size)), "no image is dropped"
+    assert np.array_equal(index, balance_defect_types(defects)), "same input, same order"
+
+
+def test_balancing_leaves_nominal_only_and_even_splits_alone():
+    assert balance_defect_types(np.array(["good"] * 3)).tolist() == [0, 1, 2]
+    even = np.array(["good", "scratch", "crack", "scratch", "crack"])
+    assert balance_defect_types(even).tolist() == [0, 1, 2, 3, 4]
+
+
+def test_balanced_training_sees_more_crops_than_unbalanced(tiny_test: Split):
+    base = TrainConfig(epochs=1, batch_size=8, width=8, threads=1)
+    _, plain = train_cnn(tiny_test, replace(base, balance_defects=False))
+    _, balanced = train_cnn(tiny_test, base)
+    extra = balance_defect_types(tiny_test.defects).size - len(tiny_test)
+    assert plain.crops == len(tiny_test) and balanced.crops == len(tiny_test) + extra
 
 
 def test_cnn_training_is_deterministic(tiny_test: Split):
